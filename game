@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Click Tree Idle</title>
+<style>
+body { background: linear-gradient(#87ceeb, #ffffff); margin:0; font-family: Arial, sans-serif; text-align:center; user-select:none; }
+#game { margin:0 auto; width:480px; height:600px; position:relative; background:rgba(255,255,255,0.2); border:2px solid #555; overflow:hidden; border-radius:15px; box-shadow:0 0 15px rgba(0,0,0,0.3);}
+#tree { width:100px; height:150px; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); cursor:pointer; }
+.trunk { width:30px; height:80px; background:#8B4513; position:absolute; left:50%; bottom:0; transform:translateX(-50%); border-radius:5px; }
+.leaves { width:120px; height:100px; background:radial-gradient(circle, #32CD32 60%, #228B22 100%); position:absolute; left:50%; bottom:70px; transform:translateX(-50%); border-radius:60% 60% 50% 50%; box-shadow: 0 0 15px rgba(0,0,0,0.2); }
+.button { width:360px; height:50px; margin:10px auto; background:#f4b400; color:#000; line-height:50px; border-radius:15px; cursor:pointer; font-weight:bold; transition:0.2s; }
+.button:hover { background:#ffcb33; }
+#money { font-size:28px; margin-top:10px; font-weight:bold; color:#222; text-shadow: 1px 1px 2px #fff;}
+.floating { position:absolute; font-size:22px; color:#fff; font-weight:bold; pointer-events:none; transition: all 0.8s ease-out; text-shadow:1px 1px 3px #000;}
+.leaf { position:absolute; width:10px; height:10px; background:lime; border-radius:50%; opacity:0.8; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div id="money">Xu: 0</div>
+<div id="game">
+  <div id="tree">
+    <div class="trunk"></div>
+    <div class="leaves"></div>
+  </div>
+  <div class="button" id="upgrade">Nâng cấp (+1/click) - Giá: 50 xu</div>
+  <div class="button" id="auto">Mua Auto (0) - Giá: 100 xu</div>
+</div>
+
+<audio id="clickSound">
+  <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=" type="audio/wav">
+</audio>
+
+<script>
+let money = parseInt(localStorage.getItem("money")) || 0;
+let perClick = parseInt(localStorage.getItem("perClick")) || 1;
+let upgradeCost = parseInt(localStorage.getItem("upgradeCost")) || 50;
+let autoCount = parseInt(localStorage.getItem("autoCount")) || 0;
+let autoCost = parseInt(localStorage.getItem("autoCost")) || 100;
+
+const moneyDisplay = document.getElementById("money");
+const tree = document.getElementById("tree");
+const upgradeBtn = document.getElementById("upgrade");
+const autoBtn = document.getElementById("auto");
+const clickSound = document.getElementById("clickSound");
+const gameDiv = document.getElementById("game");
+
+function updateDisplay() {
+    moneyDisplay.innerText = `Xu: ${money}`;
+    upgradeBtn.innerText = `Nâng cấp (+1/click) - Giá: ${upgradeCost} xu`;
+    autoBtn.innerText = `Mua Auto (${autoCount}) - Giá: ${autoCost} xu`;
+    localStorage.setItem("money", money);
+    localStorage.setItem("perClick", perClick);
+    localStorage.setItem("upgradeCost", upgradeCost);
+    localStorage.setItem("autoCount", autoCount);
+    localStorage.setItem("autoCost", autoCost);
+}
+
+function floatingText(x, y, text) {
+    const span = document.createElement("div");
+    span.className = "floating";
+    span.style.left = x + "px";
+    span.style.top = y + "px";
+    span.innerText = text;
+    gameDiv.appendChild(span);
+    setTimeout(()=>{span.style.top = (y-60)+"px"; span.style.opacity=0;},10);
+    setTimeout(()=>{span.remove();},800);
+}
+
+function spawnLeaf() {
+    const leaf = document.createElement("div");
+    leaf.className = "leaf";
+    leaf.style.left = (Math.random()*480) + "px";
+    leaf.style.top = "-10px";
+    gameDiv.appendChild(leaf);
+    const speed = 1+Math.random()*2;
+    const drift = (Math.random()-0.5)*2;
+    let pos = 0;
+    const fall = setInterval(()=>{
+        pos += speed;
+        let x = parseFloat(leaf.style.left) + drift;
+        leaf.style.top = pos + "px";
+        leaf.style.left = x + "px";
+        if(pos > 600) { leaf.remove(); clearInterval(fall); }
+    },16);
+}
+
+// Click tree
+tree.addEventListener("click", e => {
+    money += perClick;
+    floatingText(e.offsetX, e.offsetY, "+"+perClick);
+    clickSound.currentTime = 0;
+    clickSound.play();
+    for(let i=0;i<5;i++) spawnLeaf();
+    updateDisplay();
+});
+
+// Upgrade
+upgradeBtn.addEventListener("click", ()=>{
+    if(money >= upgradeCost){
+        money -= upgradeCost;
+        perClick += 1;
+        upgradeCost = Math.floor(upgradeCost*1.5);
+        updateDisplay();
+    }
+});
+
+// Auto
+autoBtn.addEventListener("click", ()=>{
+    if(money >= autoCost){
+        money -= autoCost;
+        autoCount += 1;
+        autoCost = Math.floor(autoCost*1.7);
+        updateDisplay();
+    }
+});
+
+// Auto-click every second
+setInterval(()=>{
+    if(autoCount>0){
+        money += autoCount*perClick;
+        floatingText(220, 50, "+" + (autoCount*perClick));
+        updateDisplay();
+    }
+},1000);
+
+updateDisplay();
+</script>
+
+</body>
+</html>
